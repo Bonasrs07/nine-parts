@@ -1,0 +1,518 @@
+/*
+ * The interface is neutral on purpose. Colour is judged against a grey surround, so the
+ * only saturated thing on the page is the shoe.
+ */
+:root {
+  color-scheme: light;
+  --stage: #d5d8da;
+  --panel: #f3f4f4;
+  --raised: #ffffff;
+  --ink: #16181a;
+  --quiet: #565d63;
+  --line: #c6cacd;
+  --edge: rgb(22 24 26 / 0.28);
+  --gap: 20px;
+  font: 400 16px/1.5 'Archivo Variable', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--panel);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raised);
+  padding: 9px 14px;
+  min-height: 44px;
+}
+
+button:hover {
+  border-color: var(--ink);
+}
+
+button:active {
+  background: var(--stage);
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  height: 100dvh;
+}
+
+/* Stage */
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  background: var(--stage);
+}
+
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+
+.stage canvas:active {
+  cursor: grabbing;
+}
+
+.stage canvas:focus-visible {
+  outline-offset: -4px;
+}
+
+.stage[data-state='ready'] canvas {
+  opacity: 1;
+}
+
+.stage header {
+  position: absolute;
+  z-index: 1;
+  top: 24px;
+  left: 28px;
+  pointer-events: none;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 1.1rem + 2.2vw, 3.25rem);
+  font-weight: 750;
+  font-stretch: 125%;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.stage header p {
+  margin-top: 8px;
+}
+
+.stage header strong {
+  font-weight: 650;
+  background: var(--ink);
+  color: var(--panel);
+  border-radius: 4px;
+  padding: 2px 7px;
+}
+
+.stage-tools {
+  position: absolute;
+  left: 28px;
+  bottom: 24px;
+  display: flex;
+  gap: 8px;
+}
+
+.source-note {
+  position: absolute;
+  right: 28px;
+  bottom: 24px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+
+.stage-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 80px 40px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s;
+}
+
+.markers[data-shown='true'][data-placed='true'] {
+  opacity: 1;
+  visibility: visible;
+}
+
+.markers button {
+  position: absolute;
+  top: -14px;
+  left: -14px;
+  width: 28px;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--raised);
+  box-shadow: 0 0 0 1px var(--edge);
+  font-size: 0.8125rem;
+  font-weight: 650;
+  line-height: 28px;
+  pointer-events: auto;
+}
+
+.markers button[data-on='true'] {
+  background: var(--ink);
+  color: var(--panel);
+}
+
+/* Panel */
+
+.panel {
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+  padding: 24px var(--gap) 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 36px;
+}
+
+h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-stretch: 112%;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  margin-bottom: 12px;
+}
+
+.notice {
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  padding: 10px 14px;
+}
+
+.parts,
+.colorways {
+  list-style: none;
+  padding: 0;
+}
+
+.parts li {
+  border-top: 1px solid var(--line);
+}
+
+.parts li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.part {
+  display: grid;
+  grid-template-columns: 20px 1fr auto 32px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 5px 0;
+  text-align: left;
+}
+
+.part .number {
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.part:hover .name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.part[aria-expanded='true'] .name {
+  font-weight: 700;
+}
+
+.part .hex {
+  color: var(--quiet);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.part .chip {
+  width: 32px;
+  height: 24px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.editor {
+  padding: 6px 0 18px 30px;
+  display: grid;
+  gap: 14px;
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.swatches button {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.swatches button[aria-pressed='true'] {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.swatches button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.custom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.custom label span {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--quiet);
+  margin-bottom: 4px;
+}
+
+.custom input {
+  width: 100%;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raised);
+  padding: 0 12px;
+}
+
+.custom input[type='color'] {
+  padding: 5px;
+  cursor: pointer;
+}
+
+.custom input[aria-invalid='true'] {
+  border: 2px solid var(--ink);
+}
+
+.hint {
+  font-size: 0.875rem;
+  color: var(--quiet);
+}
+
+.colorways {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.colorways button {
+  width: 100%;
+  padding: 6px 6px 8px;
+  font-size: 0.875rem;
+}
+
+.colorways button[aria-pressed='true'] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+.stripes {
+  display: flex;
+  height: 36px;
+  margin-bottom: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--edge);
+}
+
+.stripes i {
+  flex: 1;
+}
+
+.api > p {
+  margin-bottom: 14px;
+}
+
+.primary {
+  width: 100%;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--panel);
+  font-weight: 600;
+}
+
+.primary:hover {
+  background: #000;
+}
+
+.primary:active {
+  background: #34393d;
+}
+
+.primary:disabled {
+  background: var(--quiet);
+  border-color: var(--quiet);
+  cursor: progress;
+}
+
+.result {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raised);
+  padding: 12px 14px;
+  margin-top: 10px;
+}
+
+.result div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.result dt {
+  color: var(--quiet);
+}
+
+.result dd,
+pre {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+}
+
+.result p {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.api .hint {
+  margin-top: 10px;
+}
+
+pre {
+  overflow-x: auto;
+  margin: 14px 0 10px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: #e4e7e8;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.actions button {
+  font-size: 0.875rem;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  font-size: 0.875rem;
+  color: var(--quiet);
+}
+
+footer a {
+  display: inline-block;
+  padding: 10px 0;
+  color: var(--ink);
+  text-underline-offset: 3px;
+}
+
+/* Phones and narrow windows: the shoe stays in view while the controls scroll under it. */
+
+@media (max-width: 860px) {
+  html {
+    /* Whatever is scrolled to, by a tap, Tab or a link, stops below the stage. */
+    scroll-padding-top: calc(max(44svh, 260px) + 8px);
+  }
+
+  .layout {
+    display: block;
+    height: auto;
+  }
+
+  .stage {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    height: 44svh;
+    min-height: 260px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .stage header {
+    top: 14px;
+    left: 16px;
+  }
+
+  .stage header p {
+    font-size: 0.875rem;
+    margin-top: 6px;
+  }
+
+  .stage-tools {
+    left: 16px;
+    bottom: 12px;
+  }
+
+  .source-note {
+    top: 14px;
+    right: 16px;
+    bottom: auto;
+    min-height: 0;
+    max-width: 130px;
+    text-align: right;
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+
+  .markers button {
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+    top: -12px;
+    left: -12px;
+  }
+
+  .panel {
+    border-left: 0;
+    overflow: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
