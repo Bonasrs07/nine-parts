@@ -7,7 +7,8 @@ const executablePath = process.env['CHROMIUM_PATH'];
 export default defineConfig({
   testDir: 'tests/browser',
   fullyParallel: true,
-  workers: 4,
+  // Every worker draws WebGL on the processor, so more of them only make each other wait.
+  workers: 2,
   timeout: 45_000,
   forbidOnly: process.env['CI'] !== undefined,
   reporter: 'list',
