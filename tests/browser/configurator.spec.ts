@@ -140,6 +140,62 @@ test('taking the shoe apart shows nine numbers inside the stage', async ({ page 
   await expect(part(page, 'Outsole')).toHaveAttribute('aria-expanded', 'true');
 });
 
+/** Swipes across the shoe with a finger on the phone, and with the mouse on the desktop. */
+async function swipe(page: Page, isMobile: boolean): Promise<void> {
+  const box = await page.locator('canvas').boundingBox();
+  if (!box) throw new Error('no canvas');
+  const at = (step: number) => ({ x: box.x + box.width * (0.35 + 0.06 * step), y: box.y + box.height * 0.5 });
+  if (!isMobile) {
+    await page.mouse.move(at(0).x, at(0).y);
+    await page.mouse.down();
+    for (let step = 1; step <= 5; step++) await page.mouse.move(at(step).x, at(step).y);
+    await page.mouse.up();
+    return;
+  }
+  // Sent without waiting in between: only a quick flick makes the browser hold back the next tap.
+  const finger = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', step?: number) =>
+    finger.send('Input.dispatchTouchEvent', { type, touchPoints: step === undefined ? [] : [at(step)] });
+  await Promise.all([
+    touch('touchStart', 0),
+    ...[1, 2, 3, 4, 5].map((step) => touch('touchMove', step)),
+    touch('touchEnd'),
+  ]);
+}
+
+test.describe('with movement on, as most visitors have it', () => {
+  // Fewer pixels, because here the processor draws every frame of the movement.
+  test.use({ contextOptions: { reducedMotion: 'no-preference' }, deviceScaleFactor: 1 });
+  test.beforeEach(async ({ page, isMobile }) => {
+    test.slow();
+    if (!isMobile) await page.setViewportSize({ width: 960, height: 480 });
+  });
+
+  test('Reset view wins over a shoe that is still turning from a swipe', async ({ page, isMobile }) => {
+    await open(page, `/?design=${encodeDesign({ ...DEFAULT_COLORS, toe: '#ff00ff' })}`);
+    const start = findMagenta(await picture(page));
+    await swipe(page, isMobile);
+    await expect
+      .poll(async () => Math.abs(findMagenta(await picture(page)).x - start.x), { timeout: 30_000 })
+      .toBeGreaterThan(0.01);
+
+    const reset = page.getByRole('button', { name: 'Reset view' });
+    await (isMobile ? reset.tap() : reset.click());
+    await page.waitForTimeout(1500);
+    const end = findMagenta(await picture(page));
+    expect(Math.abs(end.x - start.x)).toBeLessThan(0.005);
+    expect(Math.abs(end.y - start.y)).toBeLessThan(0.005);
+  });
+
+  test('a button pressed right after a quick swipe still answers', async ({ page, isMobile }) => {
+    await open(page);
+    await swipe(page, isMobile);
+    const button = page.getByRole('button', { name: 'Take apart' });
+    await (isMobile ? button.tap() : button.click());
+    await expect(page.getByRole('button', { name: 'Put together' })).toBeVisible();
+  });
+});
+
 test('an unfinished hex code leaves the shoe alone and says what is missing', async ({ page }) => {
   await open(page);
   await page.getByLabel('Hex').fill('#ff0');
