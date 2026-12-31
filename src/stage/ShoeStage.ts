@@ -45,6 +45,12 @@ const MARKER_SHIFT: Partial<Record<PartId, readonly [number, number, number]>> =
 
 const COVERED_ON_PHONE = { top: 58, bottom: 62 };
 
+/**
+ * Chrome takes a quick flick for the start of a scroll, and then uses up the next tap to stop
+ * that scroll. The tap never reaches the button it landed on.
+ */
+const ignoreFlick = (event: TouchEvent): void => event.preventDefault();
+
 export interface Marker {
   readonly part: PartId;
   readonly x: number;
@@ -120,6 +126,7 @@ export class ShoeStage {
 
     canvas.addEventListener('pointerdown', this.onPointerDown);
     canvas.addEventListener('pointerup', this.onPointerUp);
+    canvas.addEventListener('touchmove', ignoreFlick, { passive: false });
     this.resizing = new ResizeObserver(() => this.resize());
     this.resizing.observe(canvas);
   }
@@ -169,6 +176,12 @@ export class ShoeStage {
   }
 
   resetView(): void {
+    // A swipe leaves the shoe coasting, which would carry it away from the view set here.
+    // Updating once without damping makes the controls drop what is left of it.
+    const { enableDamping } = this.controls;
+    this.controls.enableDamping = false;
+    this.controls.update();
+    this.controls.enableDamping = enableDamping;
     this.camera.position.set(0.42, 0.34, 0.95);
     this.controls.target.set(0, 0.055, 0);
     this.frameShoe();
@@ -188,6 +201,7 @@ export class ShoeStage {
     this.resizing.disconnect();
     this.canvas.removeEventListener('pointerdown', this.onPointerDown);
     this.canvas.removeEventListener('pointerup', this.onPointerUp);
+    this.canvas.removeEventListener('touchmove', ignoreFlick);
     this.controls.dispose();
     if (this.model) this.discard(this.model);
     this.scene.environment?.dispose();
